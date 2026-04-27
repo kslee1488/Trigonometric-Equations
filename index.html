@@ -184,15 +184,6 @@
                         </div>
                     </div>
 
-                    <!-- End Quiz & Save Score Button -->
-                    <div class="pt-6 mt-6 border-t border-slate-200">
-                        <button id="btn-end-quiz" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                            End Quiz & Save Score
-                        </button>
-                        <p id="save-status-msg" class="text-center text-sm font-semibold mt-2 hidden"></p>
-                    </div>
-
                 </div>
 
             </div>
@@ -362,30 +353,8 @@
             
             updateDOM();
 
-            if (isCorrect) {
-                state.timeoutId = setTimeout(() => {
-                    if (state.mode === 'quiz_active') {
-                        generateQuestion();
-                    }
-                }, 3000);
-            }
-        }
-
-        function endQuizAndSaveScore() {
-            if (state.timeoutId) clearTimeout(state.timeoutId);
-            
-            const btn = document.getElementById('btn-end-quiz');
-            const statusMsg = document.getElementById('save-status-msg');
-            
-            btn.innerHTML = 'Saving Score...';
-            btn.disabled = true;
-            statusMsg.classList.remove('hidden', 'text-emerald-600', 'text-rose-600');
-            statusMsg.classList.add('text-indigo-600');
-            statusMsg.innerText = 'Sending data to Google Sheets...';
-            statusMsg.style.display = 'block';
-
+            // Continuously send and update score in Google Apps Script after every question
             const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw3_4ivEaGO33tMeJBmRq-jfcpQkQU5c9_xlNLTXhYyJKONI7U0ET5rpKgfB1ElqR4/exec';
-            
             fetch(SCRIPT_URL, {
                 method: 'POST',
                 mode: 'no-cors',
@@ -395,32 +364,15 @@
                     score: state.score.correct,
                     total: state.score.total
                 })
-            }).then(() => {
-                statusMsg.classList.remove('text-indigo-600');
-                statusMsg.classList.add('text-emerald-600');
-                statusMsg.innerText = 'Score saved successfully!';
-                
-                // Wait 2 seconds so they can read the success message, then reset
-                setTimeout(() => {
-                    state.mode = 'quiz_setup';
-                    state.quizName = '';
-                    state.score = { correct: 0, total: 0 };
-                    
-                    btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> End Quiz & Save Score`;
-                    btn.disabled = false;
-                    statusMsg.style.display = 'none';
-                    
-                    updateDOM();
-                }, 2000);
-            }).catch(err => {
-                console.error("Error logging score:", err);
-                statusMsg.classList.remove('text-indigo-600');
-                statusMsg.classList.add('text-rose-600');
-                statusMsg.innerText = 'Failed to save score. Please try again.';
-                
-                btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> End Quiz & Save Score`;
-                btn.disabled = false;
-            });
+            }).catch(err => console.error("Error logging score:", err));
+
+            if (isCorrect) {
+                state.timeoutId = setTimeout(() => {
+                    if (state.mode === 'quiz_active') {
+                        generateQuestion();
+                    }
+                }, 3000);
+            }
         }
 
         // View rendering
@@ -658,7 +610,6 @@
 
             document.getElementById('btn-submit-ans').addEventListener('click', submitAnswer);
             document.getElementById('btn-next-question').addEventListener('click', generateQuestion);
-            document.getElementById('btn-end-quiz').addEventListener('click', endQuizAndSaveScore);
         });
     </script>
 </body>
